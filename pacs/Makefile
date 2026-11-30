@@ -14,6 +14,7 @@ configure:
 run:
 	make configure
 	docker compose -p dcm4chee up -d
+	make configure_devices
 
 stop:
 	docker compose -p dcm4chee stop
@@ -82,6 +83,24 @@ deploy_weasis:
 configure_pacs:
 	docker cp conf/mwl.ldif ldap:mwl.ldif
 	docker exec ldap ldapmodify -x -w "${LDAP_ROOTPASS}" -D "cn=admin,dc=dcm4che,dc=org" -H ldap://localhost:389 -f mwl.ldif || true
+
+configure_devices:
+	@if [ ! -f conf/devices.ldif ]; then \
+		echo "sin conf/devices.ldif; nada que aplicar"; \
+	elif ! docker ps --format '{{.Names}}' | grep -qx ldap; then \
+		echo "container ldap no esta corriendo; omitiendo devices"; \
+	else \
+		docker cp conf/devices.ldif ldap:/tmp/devices.ldif && \
+		docker cp scripts/upsert-devices.sh ldap:/tmp/upsert-devices.sh && \
+		docker exec ldap sh /tmp/upsert-devices.sh; rc=$$?; \
+		if [ $$rc -eq 10 ]; then \
+			echo "devices modificados; recargando configuracion del archive"; \
+			docker exec arc jboss-cli.sh -Djavax.net.ssl.trustStore=/opt/wildfly/domain/configuration/https.store -c --controller=localhost:9990 --command="/subsystem=dcm4chee-arc:reload" \
+				|| { echo "reload no disponible; reiniciando arc"; docker restart arc; }; \
+		elif [ $$rc -ne 0 ]; then \
+			echo "upsert de devices fallo"; exit $$rc; \
+		fi; \
+	fi
 
 log: 
 	docker exec -it arc tail -f /opt/wildfly/standalone/log/server.log
