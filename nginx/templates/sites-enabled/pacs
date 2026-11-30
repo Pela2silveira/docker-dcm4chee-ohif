@@ -20,21 +20,6 @@ server {
         return 301 /dcm4chee-arc/ui2;
     }
 
-  # Keycloak vive detrás de https://<host>/auth (AUTH_SERVER_URL y viewer).
-  # Host se preserva para que el issuer coincida con el hostname público.
-  location /auth {
-    proxy_pass          https://<pacs-host>:8843;
-    proxy_http_version  1.1;
-    proxy_set_header    Connection "";
-    proxy_set_header    Host $host;
-    proxy_set_header    X-Real-IP $remote_addr;
-    proxy_set_header    X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header    X-Forwarded-Proto $scheme;
-    proxy_set_header    X-Forwarded-Host $host;
-    proxy_set_header    X-Forwarded-Port $server_port;
-    proxy_read_timeout  300s;
-  }
-
   location /dcm4chee-arc  {
     proxy_pass          https://dcm4chee_arc;
     proxy_http_version  1.1;
