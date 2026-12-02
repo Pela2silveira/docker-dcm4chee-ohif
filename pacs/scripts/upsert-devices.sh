@@ -10,6 +10,7 @@ BASE="cn=Devices,cn=DICOM Configuration,dc=dcm4che,dc=org"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 printf '%s' "${LDAP_ROOTPASS:?LDAP_ROOTPASS requerido}" > "$TMP/pw"
+chmod 600 "$TMP/pw"
 AUTH="-x -y $TMP/pw -D cn=admin,dc=dcm4che,dc=org -H ldap://localhost:389"
 
 i=0
